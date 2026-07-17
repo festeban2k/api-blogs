@@ -1,0 +1,25 @@
+allowBuilds:
+  '@doorman-soft/lb-domain': true
+  '@doorman-soft/lb-dynamodb': true
+  '@doorman-soft/lb-event-bus': true
+  '@doorman-soft/lb-http': true
+  '@doorman-soft/lb-identity': true
+  '@doorman-soft/lb-lambda': true
+  '@doorman-soft/lb-logger': true
+  '@doorman-soft/lb-opensearch': true
+  '@doorman-soft/lb-retry': true
+  '@doorman-soft/lb-secrets': true
+  '@doorman-soft/lb-utils': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@doorman-soft/lb-domain@1.0.0'
+  - '@doorman-soft/lb-dynamodb@1.0.0'
+  - '@doorman-soft/lb-event-bus@1.0.0'
+  - '@doorman-soft/lb-http@1.0.0'
+  - '@doorman-soft/lb-identity@1.0.0'
+  - '@doorman-soft/lb-lambda@1.0.0'
+  - '@doorman-soft/lb-logger@1.0.0'
+  - '@doorman-soft/lb-opensearch@1.0.0'
+  - '@doorman-soft/lb-retry@1.0.0'
+  - '@doorman-soft/lb-secrets@1.0.0'
+  - '@doorman-soft/lb-utils@1.0.0'

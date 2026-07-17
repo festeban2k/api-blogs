@@ -1,0 +1,97 @@
+name: Pipeline
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BRANCH_ENV_MAP: |
+    {
+      "develop": {
+        "environment": "dev",
+        "aws-region": "us-east-1",
+        "aws-role": "arn:aws:iam::593293351488:role/github-actions-dev",
+        "terraform-state-key": "dev/blog/terraform.tfstate",
+        "stage-name": "dev"
+      },
+      "main": {
+        "environment": "prod",
+        "aws-region": "us-east-1",
+        "aws-role": "arn:aws:iam::057122450860:role/github-actions-prod",
+        "terraform-state-key": "prod/blog/terraform.tfstate",
+        "stage-name": "prod"
+      }
+    }
+
+jobs:
+  ci:
+    name: CI
+    uses: doorman-soft/shared-workflows/.github/workflows/reusable-ci-node.yml@main
+    with:
+      node-version: '24'
+      has-sast: true
+    secrets: inherit
+
+  set-env:
+    name: Set Environment
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    outputs:
+      environment: ${{ steps.set.outputs.environment }}
+      aws-region: ${{ steps.set.outputs.aws-region }}
+      aws-role: ${{ steps.set.outputs.aws-role }}
+      terraform-state-key: ${{ steps.set.outputs.terraform-state-key }}
+      stage-name: ${{ steps.set.outputs.stage-name }}
+    steps:
+      - id: set
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+          ENV_CONFIG=$(echo '${{ env.BRANCH_ENV_MAP }}' | jq -r ".\"$BRANCH\"")
+
+          if [ "$ENV_CONFIG" = "null" ]; then
+            echo "❌ Branch '$BRANCH' not mapped in BRANCH_ENV_MAP"
+            exit 1
+          fi
+
+          echo "stage-name=$(echo $ENV_CONFIG | jq -r '."stage-name"')" >> $GITHUB_OUTPUT
+          echo "environment=$(echo $ENV_CONFIG | jq -r '.environment')" >> $GITHUB_OUTPUT
+          echo "aws-region=$(echo $ENV_CONFIG | jq -r '."aws-region"')" >> $GITHUB_OUTPUT
+          echo "aws-role=$(echo $ENV_CONFIG | jq -r '."aws-role"')" >> $GITHUB_OUTPUT
+          echo "terraform-state-key=$(echo $ENV_CONFIG | jq -r '."terraform-state-key"')" >> $GITHUB_OUTPUT
+
+  deploy:
+    name: Deploy
+    needs: [ci, set-env]
+    if: github.event_name == 'push'
+    uses: doorman-soft/shared-workflows/.github/workflows/reusable-deploy-terraform-node.yml@main
+    with:
+      environment: ${{ needs.set-env.outputs.environment }}
+      node-version: '24'
+      aws-region: ${{ needs.set-env.outputs.aws-region }}
+      aws-role: ${{ needs.set-env.outputs.aws-role }}
+      terraform-state-key: ${{ needs.set-env.outputs.terraform-state-key }}
+    secrets: inherit
+
+  redeploy-agw:
+    name: Redeploy AGW
+    needs: [deploy, set-env]
+    if: github.event_name == 'push' && needs.deploy.result == 'success'
+    uses: doorman-soft/shared-workflows/.github/workflows/reusable-agw-redeploy.yml@main
+    with:
+      environment: ${{ needs.set-env.outputs.environment }}
+      aws-region: ${{ needs.set-env.outputs.aws-region }}
+      aws-role: ${{ needs.set-env.outputs.aws-role }}
+      stage-name: ${{ needs.set-env.outputs.stage-name }}
+      triggered-by: ${{ github.repository }}
+    secrets: inherit

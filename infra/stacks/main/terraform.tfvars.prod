@@ -1,0 +1,31 @@
+# TODO: confirmar con el equipo de infra los valores reales de prod antes del
+# primer despliegue (bucket, tabla, dominio OpenSearch, dominio CloudFront ya
+# existen para otros servicios — deberían reutilizarse los mismos).
+project            = "doorman"
+stage              = "prod"
+region             = "us-east-1"
+lambda_zip_path    = "../../../bundle/index.zip"
+memory_size        = 512
+timeout            = 30
+log_retention_days = 14
+
+lambda_environment_variables = {
+  NODE_ENV = "production"
+
+  BUCKET_NAME = "doorman-prod-s3-app"
+
+  BLOG_TABLE_NAME     = "doorman-prod-dynamo-blog"
+  BLOG_EVENT_BUS_NAME = "doorman-prod-evb-blog"
+
+  OPEN_SEARCH_HOST     = "/doorman/prod/opensearch/host"
+  OPEN_SEARCH_USERNAME = "/doorman/prod/opensearch/username"
+  OPEN_SEARCH_PASSWORD = "/doorman/prod/opensearch/password"
+
+  CLOUDFRONT_DOMAIN   = "https://res.doormanlatam.com"
+  MAX_FILE_SIZE_BYTES = "1048576"
+
+  IDENTITIES_API_BASE_URL = "https://api.doormanlatam.com/identities"
+  SYS_USER_EMAIL          = "/doorman/prod/sys/user/email"
+  SYS_USER_PASSWORD       = "/doorman/prod/sys/user/password"
+  SYS_TOKEN_REFRESH_TIME  = "30000"
+}
